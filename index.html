@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>QR Scanner</title>
     
+    <!-- ตั้งค่า PWA สำหรับ iPad ให้ซ่อน URL -->
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="QR Scanner">
     <link rel="apple-touch-icon" href="icon.png">
 
+    <!-- โหลดไลบรารีสแกนและสร้าง QR -->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     
@@ -18,9 +20,21 @@
         body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f0f0f5; text-align: center; margin: 0; padding: 20px; }
         .container { background: white; padding: 20px; border-radius: 12px; max-width: 400px; margin: 20px auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
         video { width: 100%; border-radius: 8px; background: black; }
+        
+        /* ตั้งค่าปุ่ม */
         .btn { background: #007aff; color: white; padding: 14px; border: none; border-radius: 8px; width: 100%; font-size: 16px; margin-top: 15px; cursor: pointer; font-weight: bold; }
         .btn-start { background: #28a745; padding: 20px; font-size: 20px; box-shadow: 0 4px 10px rgba(40,167,69,0.3); }
+        
         #result { display: none; margin-top: 15px; text-align: left; background: #e8f5e9; padding: 15px; border-radius: 8px; }
+        
+        /* 🌟 จัดการข้อความยาวๆ ให้ตัดคำและตัวเล็กลง 🌟 */
+        #old-val, #new-val {
+            word-break: break-all; /* บังคับให้ตัดข้อความขึ้นบรรทัดใหม่ */
+            font-size: 13px;       /* ขนาดตัวหนังสือ (ปรับเลขได้ตามต้องการ) */
+            line-height: 1.5;      /* ขยายช่องไฟระหว่างบรรทัด */
+            display: block;
+        }
+
         #qrcode-container { margin-top: 15px; display: flex; justify-content: center; }
         h2 { margin-top: 0; }
         #start-screen { padding: 40px 0; }
@@ -30,7 +44,7 @@
     <div class="container">
         <h2>สแกน QR Code</h2>
         
-        <!-- หน้าจอเริ่มต้น ต้องให้ผู้ใช้กดปุ่มก่อน Apple ถึงจะยอมให้เปิดกล้อง -->
+        <!-- หน้าจอเริ่มต้น ป้องกัน Apple บล็อกกล้อง -->
         <div id="start-screen">
             <button class="btn btn-start" onclick="startCamera()">📸 กดเพื่อเปิดกล้อง</button>
         </div>
@@ -57,7 +71,7 @@
         let scanning = false;
         let localStream = null;
 
-        // ⚙️ การแปลงค่า
+        // ⚙️ ฟังก์ชันแปลงค่า
         function transform(text) {
             return "NEW_" + text.trim();
         }
@@ -114,8 +128,6 @@
         function resetScanner() {
             startCamera();
         }
-        
-        // ❌ เอาการเปิดกล้องอัตโนมัติ (window.onload) ออก เพื่อแก้ปัญหา Apple บล็อกกล้อง
     </script>
 </body>
 </html>
