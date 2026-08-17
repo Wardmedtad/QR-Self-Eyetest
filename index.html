@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QR Scanner</title>
+    
+    <!-- ========================================== -->
+    <!-- 🌟 คำสั่งบังคับให้เป็น App เต็มจอ (ซ่อนแถบ URL) บน iPad 🌟 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="QR Scanner">
+    <!-- ========================================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        /* ดันเนื้อหาลงมานิดหน่อยเพื่อไม่ให้ชนกับขอบบนของ iPad */
+        body { background-color: #f2f2f7; margin: 0; padding: 40px 20px 20px 20px; text-align: center; }
+        .card { background: white; border-radius: 16px; padding: 24px; max-width: 420px; margin: 0 auto; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h1 { font-size: 20px; color: #1c1c1e; margin-bottom: 20px; }
+        #video-container { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 20px; }
+        #qr-video { width: 100%; display: block; object-fit: cover; }
+        .scan-line { position: absolute; top: 50%; left: 10%; width: 80%; height: 2px; background: rgba(255, 0, 0, 0.7); box-shadow: 0 0 10px rgba(255,0,0,0.5); transform: translateY(-50%); }
+        #error-msg { display: none; color: #d93025; background: #fce8e6; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; }
+        .result-area { display: none; border-top: 1px solid #e5e5ea; padding-top: 20px; }
+        .data-box { background: #f2f2f7; border-radius: 8px; padding: 12px; margin: 10px 0; font-size: 14px; text-align: left; word-break: break-all; }
+        #qrcode-container { margin: 20px auto; display: flex; justify-content: center; }
+        .btn { background-color: #007aff; color: white; font-size: 16px; font-weight: 600; padding: 14px 24px; border-radius: 12px; display: block; width: 100%; cursor: pointer; border: none; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>สแกน QR Code</h1>
+    <div id="error-msg"></div>
+
+    <div id="video-container">
+        <video id="qr-video" playsinline autoplay muted></video>
+        <div class="scan-line" id="scan-line"></div>
+    </div>
+    
+    <canvas id="qr-canvas" style="display: none;"></canvas>
+
+    <div id="result-area" class="result-area">
+        <div class="data-box">
+            <span style="color: #8e8e93;">ค่าดั้งเดิม:</span><br>
+            <strong id="old-data">-</strong>
+        </div>
+        <div class="data-box" style="background: #e4f9e0;">
+            <span style="color: #28a745;">ค่าที่แปลงแล้ว:</span><br>
+            <strong id="new-data" style="color: #28a745;">-</strong>
+        </div>
+        <h2 style="font-size: 16px; margin-top: 20px;">QR Code ตัวใหม่</h2>
+        <div id="qrcode-container"></div>
+        <button class="btn" onclick="startScanner()">สแกนใหม่อีกครั้ง</button>
+    </div>
+</div>
+
+<script>
+    const video = document.getElementById("qr-video");
+    const canvasElement = document.getElementById("qr-canvas");
+    const canvas = canvasElement.getContext("2d", { willReadFrequently: true });
+    
+    const videoContainer = document.getElementById("video-container");
+    const resultArea = document.getElementById("result-area");
+    const errorMsg = document.getElementById("error-msg");
+    let scanning = false;
+    let localStream = null;
+
+    function transformText(originalText) {
+        let cleanedText = originalText.trim();
+        return "NEW_" + cleanedText; // แก้ไขค่า Prefix ตรงนี้ได้เลย
+    }
+
+    function startScanner() {
+        resultArea.style.display = "none";
+        errorMsg.style.display = "none";
+        videoContainer.style.display = "block";
+        scanning = true;
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+            .then(function(stream) {
+                localStream = stream;
+                video.srcObject = stream;
+                video.setAttribute("playsinline", true);
+                video.play();
+                requestAnimationFrame(tick);
+            })
+            .catch(function(err) {
+                errorMsg.style.display = "block";
+                errorMsg.innerHTML = "<strong>เปิดกล้องไม่ได้:</strong> กรุณาอนุญาตให้ใช้กล้องในตั้งค่า Safari";
+            });
+    }
+
+    function tick() {
+        if (!scanning) return;
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvasElement.height = video.videoHeight;
+            canvasElement.width = video.videoWidth;
+            canvas.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
+            let imageData = canvas.getImageData(0, 0, canvasElement.width, canvasElement.height);
+            let code = jsQR(imageDataการทำเว็บให้กลายเป็นแอปบนหน้าจอ iPad (Add to Home Screen) โดยที่ **ซ่อนแถบ URL ของ Safari** และเปิดขึ้นมาเป็นหน้าจอเต็มๆ เหมือนแอปพลิเคชันทั่วไป เราจะใช้วิธีที่เรียกว่า **PWA (Progressive Web App)** ครับ
+
+เพื่อให้ระบบของ Apple (iOS/iPadOS) ยอมรับว่าเป็นแอป คุณจะต้องเตรียมไฟล์ทั้งหมด 3 ไฟล์ให้อยู่ในโฟลเดอร์เดียวกันครับ:
+
+---
+
+### ขั้นที่ 1: เพิ่มโค้ดลงในไฟล์ `index.html` เดิม
+เปิดไฟล์ `index.html` ของคุณขึ้นมา แล้วเพิ่มโค้ด 5 บรรทัดนี้เข้าไปในส่วน `<head>` (วางไว้ใต้ `<title>` ก็ได้ครับ) โค้ดส่วนนี้แหละครับที่เป็นตัวสั่งให้ iPad **"ซ่อนแถบ URL"**
+
+```html
+    <!-- แจ้งระบบ iOS ว่านี่คือ Web App และให้ซ่อนแถบ URL -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <!-- ตั้งค่าแถบสถานะด้านบน (แบตเตอรี่/นาฬิกา) -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- ชื่อแอปที่จะโชว์บนหน้าจอ iPad -->
+    <meta name="apple-mobile-web-app-title" content="QR Scanner">
+    <!-- เชื่อมโยงรูปไอคอนแอป -->
+    <link rel="apple-touch-icon" href="icon.png">
+    <!-- เชื่อมโยงไฟล์ตั้งค่า -->
+    <link rel="manifest" href="manifest.json">
